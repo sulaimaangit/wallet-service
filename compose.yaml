@@ -1,0 +1,51 @@
+name: wallet-service
+
+services:
+  app:
+    build: .
+    image: wallet-service:local
+    restart: unless-stopped
+    mem_limit: 512m
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/wallet
+      DB_USER: wallet
+      DB_PASSWORD: ${DB_PASSWORD:?copy .env.example to .env first}
+      JWT_SECRET: ${JWT_SECRET:?set it in .env, at least 32 random characters}
+    ports: ["127.0.0.1:8090:8080"]
+    depends_on:
+      db: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8081/actuator/health/readiness"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 60s
+      start_interval: 2s
+
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    mem_limit: 512m
+    environment:
+      POSTGRES_DB: wallet
+      POSTGRES_USER: wallet
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes: [db-data:/var/lib/postgresql]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 30s
+      start_interval: 1s
+
+  # Only runs when asked, see load/
+  k6:
+    image: grafana/k6:2.4.0
+    profiles: [load]
+    volumes: ["./load:/scripts:ro"]
+    environment:
+      TARGET: http://app:8080
+
+volumes:
+  db-data:

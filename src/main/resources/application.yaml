@@ -1,0 +1,43 @@
+spring:
+  main:
+    banner-mode: "off"
+  application:
+    name: wallet-service
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/wallet}
+    username: ${DB_USER:wallet}
+    password: ${DB_PASSWORD:}
+  mvc:
+    problemdetails:
+      enabled: true
+  jackson:
+    mapper:
+      allow-coercion-of-scalars: false   # "100" in quotes is not a number
+    deserialization:
+      # By default 10.75 would quietly become 10 paise.
+      accept-float-as-int: false
+      fail-on-unknown-properties: true
+
+server:
+  shutdown: graceful
+
+management:
+  server:
+    port: 8081   # health checks stay off the public port
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+springdoc:
+  swagger-ui:
+    path: /docs
+
+wallet:
+  jwt:
+    secret: ${JWT_SECRET:}
+    lifetime: 15m
